@@ -1,75 +1,53 @@
-import axios from "axios";
 
-const API =
-  "http://localhost:5000/api/emergency-contact";
+import api from "../api/axios";
 
-// ============================
-// AUTH CONFIG
-// ============================
+// ==========================================
+// EMERGENCY CONTACT API
+// ==========================================
 
-const getConfig = () => {
-  return {
-    headers: {
-      Authorization:
-        `Bearer ${localStorage.getItem("token")}`,
-    },
-  };
+// Axios instance already has:
+// 1. Production API base URL
+// 2. Automatic JWT token attachment
+// 3. FormData handling
+
+const API = "/emergency-contact";
+
+// ==========================================
+// GET EMERGENCY CONTACTS
+// ==========================================
+
+export const getEmergencyContacts = async () => {
+    const response = await api.get(API);
+
+    return response.data;
 };
 
-// ============================
-// GET CONTACTS
-// ============================
+// ==========================================
+// ADD EMERGENCY CONTACT
+// ==========================================
 
-export const getEmergencyContacts =
-  async () => {
-    const response = await axios.get(
-      API,
-      getConfig()
-    );
+export const addEmergencyContact = async (data) => {
+    const response = await api.post(API, data);
 
     return response.data;
-  };
+};
 
-// ============================
-// ADD CONTACT
-// ============================
+// ==========================================
+// UPDATE EMERGENCY CONTACT
+// ==========================================
 
-export const addEmergencyContact =
-  async (data) => {
-    const response = await axios.post(
-      API,
-      data,
-      getConfig()
-    );
+export const updateEmergencyContact = async (id, data) => {
+    const response = await api.put(`${API}/${id}`, data);
 
     return response.data;
-  };
+};
 
-// ============================
-// UPDATE CONTACT
-// ============================
+// ==========================================
+// DELETE EMERGENCY CONTACT
+// ==========================================
 
-export const updateEmergencyContact =
-  async (id, data) => {
-    const response = await axios.put(
-      `${API}/${id}`,
-      data,
-      getConfig()
-    );
+export const deleteEmergencyContact = async (id) => {
+    const response = await api.delete(`${API}/${id}`);
 
     return response.data;
-  };
-
-// ============================
-// DELETE CONTACT
-// ============================
-
-export const deleteEmergencyContact =
-  async (id) => {
-    const response = await axios.delete(
-      `${API}/${id}`,
-      getConfig()
-    );
-
-    return response.data;
-  };
+};
