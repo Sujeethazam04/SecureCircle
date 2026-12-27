@@ -1,525 +1,383 @@
-import { useState } from "react";
-import { ShieldAlert, X } from "lucide-react";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
-import axios from "axios";
+import api from "../../api/axios";
+
+// ==========================================
+// SOS CARD
+// ==========================================
 
 function SOSCard() {
-
   const [showModal, setShowModal] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const startCountdown = () => {
+  const timerRef = useRef(null);
+  const loadingRef = useRef(false);
+  const mountedRef = useRef(false);
 
-    let timerCount = 5;
+  // ==========================================
+  // CLEAR COUNTDOWN
+  // ==========================================
 
-    setCountdown(timerCount);
-
-    const timer = setInterval(() => {
-
-      timerCount--;
-
-      setCountdown(timerCount);
-
-      if (timerCount === 0) {
-
-        clearInterval(timer);
-
-        setCountdown(null);
-
-        sendSOS();
-
-      }
-
-    }, 1000);
-
+  const clearTimer = () => {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
   };
 
+  // ==========================================
+  // COMPONENT LIFECYCLE
+  // ==========================================
 
-  const cancelCountdown = () => {
+  useEffect(() => {
+    mountedRef.current = true;
 
-    setCountdown(null);
+    return () => {
+      mountedRef.current = false;
+      clearTimer();
+    };
+  }, []);
 
-    setShowModal(false);
-
-    toast("SOS cancelled", {
-      icon: "❌",
-    });
-
-  };
-
+  // ==========================================
+  // SEND SOS
+  // ==========================================
 
   const sendSOS = () => {
+    if (loadingRef.current) return;
 
     const token = localStorage.getItem("token");
 
     if (!token) {
-
       toast.error("Please login again");
 
       setShowModal(false);
+      setCountdown(null);
 
       return;
-
     }
 
-
     if (!navigator.geolocation) {
-
       toast.error(
         "Your browser does not support location."
       );
 
       setShowModal(false);
-
       return;
-
     }
 
-
+    loadingRef.current = true;
     setLoading(true);
 
-
     navigator.geolocation.getCurrentPosition(
-
       async (position) => {
+        if (!mountedRef.current) {
+          loadingRef.current = false;
+          return;
+        }
 
         try {
-
           const location = {
-
             latitude: position.coords.latitude,
-
             longitude: position.coords.longitude,
-
             accuracy: position.coords.accuracy,
-
           };
-
 
           console.log(
             "CURRENT LOCATION:",
             location
           );
 
-
-          // ============================
+          // ==========================================
           // SAVE LOCATION
-          // ============================
+          // ==========================================
 
-          await axios.put(
-
-            "http://localhost:5000/api/location/update",
-
-            location,
-
-            {
-
-              headers: {
-
-                Authorization:
-                  `Bearer ${token}`,
-
-              },
-
-            }
-
+          await api.put(
+            "/location/update",
+            location
           );
 
-
-          // ============================
+          // ==========================================
           // CREATE SOS
-          // ============================
+          // ==========================================
 
-          const response = await axios.post(
-
-            "http://localhost:5000/api/sos/create",
-
-            {},
-
-            {
-
-              headers: {
-
-                Authorization:
-                  `Bearer ${token}`,
-
-              },
-
-            }
-
+          const response = await api.post(
+            "/sos/create",
+            {}
           );
-
 
           console.log(
             "SOS RESPONSE:",
             response.data
           );
 
+          if (!mountedRef.current) return;
 
-          toast.success(
-            "SOS Activated 🚨"
-          );
-
+          toast.success("SOS Activated 🚨");
 
           setShowModal(false);
-
+          setCountdown(null);
 
         } catch (error) {
+          if (!mountedRef.current) return;
 
           console.error(
             "SOS ERROR:",
-            error.response?.data ||
-            error.message
+            error.response?.data || error.message
           );
 
-
           toast.error(
-
             error.response?.data?.message ||
             "SOS activation failed"
-
           );
 
         } finally {
+          loadingRef.current = false;
 
-          setLoading(false);
-
+          if (mountedRef.current) {
+            setLoading(false);
+          }
         }
-
       },
 
-
       (error) => {
+        loadingRef.current = false;
+
+        if (!mountedRef.current) return;
 
         console.error(
           "LOCATION ERROR:",
           error
         );
 
-
         if (error.code === 1) {
-
           toast.error(
             "Location permission denied. Please allow location access."
           );
-
-        }
-
-        else if (error.code === 2) {
-
+        } else if (error.code === 2) {
           toast.error(
             "Unable to detect your location."
           );
-
-        }
-
-        else if (error.code === 3) {
-
+        } else if (error.code === 3) {
           toast.error(
             "Location request timed out. Try again."
           );
-
-        }
-
-        else {
-
+        } else {
           toast.error(
             "Unable to get your location."
           );
-
         }
 
-
         setLoading(false);
-
       },
 
-
       {
-
         enableHighAccuracy: false,
-
         timeout: 30000,
-
         maximumAge: 60000,
-
       }
-
     );
-
   };
 
+  // ==========================================
+  // START COUNTDOWN
+  // ==========================================
 
-  const closeModal = () => {
-
-    if (loading) {
+  const startCountdown = () => {
+    if (
+      loadingRef.current ||
+      timerRef.current !== null
+    ) {
       return;
     }
 
-    setCountdown(null);
+    let timerCount = 5;
 
-    setShowModal(false);
+    setCountdown(timerCount);
 
+    timerRef.current = setInterval(() => {
+      timerCount -= 1;
+
+      setCountdown(timerCount);
+
+      if (timerCount <= 0) {
+        clearTimer();
+
+        setCountdown(null);
+
+        sendSOS();
+      }
+    }, 1000);
   };
 
+  // ==========================================
+  // CANCEL COUNTDOWN
+  // ==========================================
+
+  const cancelCountdown = () => {
+    if (loadingRef.current) return;
+
+    clearTimer();
+
+    setCountdown(null);
+    setShowModal(false);
+
+    toast("SOS cancelled", {
+      icon: "❌",
+    });
+  };
+
+  // ==========================================
+  // CLOSE MODAL
+  // ==========================================
+
+  const closeModal = () => {
+    if (loadingRef.current) return;
+
+    clearTimer();
+
+    setCountdown(null);
+    setShowModal(false);
+  };
+
+  // ==========================================
+  // SOS CARD UI
+  // ==========================================
 
   return (
-
     <>
+      {/* ==========================================
+          SOS TRIGGER CARD
+      ========================================== */}
 
-      <div
-        className="
-          bg-red-600
-          rounded-2xl
-          p-6
-          text-white
-          shadow-xl
-        "
-      >
-
+      <div className="rounded-2xl bg-red-600 p-6 text-white shadow-xl">
         <ShieldAlert size={45} />
 
-
-        <h2
-          className="
-            text-3xl
-            font-bold
-            mt-4
-          "
-        >
-
+        <h2 className="mt-4 text-3xl font-bold">
           Emergency SOS
-
         </h2>
 
-
-        <p
-          className="
-            text-red-100
-            mt-3
-          "
-        >
-
-          Send your emergency alert with
-          your current location.
-
+        <p className="mt-3 text-red-100">
+          Send your emergency alert with your current location.
         </p>
 
-
         <motion.button
-
-          whileHover={{
-            scale: 1.05,
-          }}
-
-          whileTap={{
-            scale: 0.95,
-          }}
-
-          onClick={() =>
-            setShowModal(true)
-          }
-
-          className="
-            mt-8
-            w-full
-            bg-white
-            text-red-600
-            font-bold
-            py-4
-            rounded-xl
-          "
-
+          type="button"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => setShowModal(true)}
+          className="mt-8 w-full rounded-xl bg-white py-4 font-bold text-red-600"
         >
-
           🚨 ACTIVATE SOS
-
         </motion.button>
-
       </div>
 
+      {/* ==========================================
+          SOS CONFIRMATION MODAL
+      ========================================== */}
 
       {showModal && (
-
-        <div
-          className="
-            fixed
-            inset-0
-            bg-black/60
-            flex
-            items-center
-            justify-center
-            z-50
-          "
-        >
-
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-4">
           <motion.div
-
             initial={{
               scale: 0.8,
               opacity: 0,
             }}
-
             animate={{
               scale: 1,
               opacity: 1,
             }}
-
-            className="
-              bg-slate-900
-              text-white
-              p-8
-              rounded-2xl
-              w-[90%]
-              max-w-md
-            "
-
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sos-card-dialog-title"
+            className="w-[90%] max-w-md rounded-2xl bg-slate-900 p-8 text-white"
           >
+            {/* HEADER */}
 
-            <div
-              className="
-                flex
-                justify-between
-                items-center
-              "
-            >
-
+            <div className="flex items-center justify-between">
               <h2
-                className="
-                  text-2xl
-                  font-bold
-                "
+                id="sos-card-dialog-title"
+                className="text-2xl font-bold"
               >
-
                 🚨 Confirm SOS
-
               </h2>
 
-
               <button
+                type="button"
                 onClick={closeModal}
                 disabled={loading}
+                aria-label="Close SOS confirmation"
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 disabled:opacity-50"
               >
-
                 <X />
-
               </button>
-
             </div>
 
+            {/* DESCRIPTION */}
 
-            <p
-              className="
-                text-slate-400
-                mt-5
-              "
-            >
-
-              Your current location will be
-              shared with emergency services.
-
+            <p className="mt-5 text-slate-400">
+              Your current location will be shared with
+              emergency services.
             </p>
 
+            {/* COUNTDOWN */}
 
             {countdown !== null ? (
-
-              <div
-                className="
-                  text-center
-                  mt-8
-                "
-              >
-
-                <div
-                  className="
-                    text-6xl
-                    text-red-500
-                    font-bold
-                  "
-                >
-
+              <div className="mt-8 text-center">
+                <div className="text-6xl font-bold text-red-500">
                   {countdown}
-
                 </div>
 
-
-                <p
-                  className="
-                    text-slate-400
-                    mt-3
-                  "
-                >
-
+                <p className="mt-3 text-slate-400">
                   SOS will be activated...
-
                 </p>
 
+                <button
+                  type="button"
+                  onClick={cancelCountdown}
+                  className="mt-6 w-full rounded-xl bg-slate-700 py-3 font-bold text-white transition hover:bg-slate-600"
+                >
+                  ❌ CANCEL SOS
+                </button>
+              </div>
+            ) : (
+              <div className="mt-8 flex flex-col gap-3">
+                {/* CONFIRM BUTTON */}
 
                 <button
-
-                  onClick={cancelCountdown}
-
-                  className="
-                    mt-6
-                    w-full
-                    bg-slate-700
-                    hover:bg-slate-600
-                    text-white
-                    py-3
-                    rounded-xl
-                    font-bold
-                  "
-
+                  type="button"
+                  onClick={startCountdown}
+                  disabled={loading}
+                  className="w-full rounded-xl bg-red-600 py-3 font-bold hover:bg-red-700 disabled:opacity-50"
                 >
-
-                  ❌ CANCEL SOS
-
+                  {loading
+                    ? "Getting Location..."
+                    : "Confirm SOS"}
                 </button>
 
+                {/* GO BACK BUTTON */}
+
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  disabled={loading}
+                  className="w-full rounded-xl border border-slate-700 py-3 font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+                >
+                  Go Back
+                </button>
               </div>
-
-            ) : (
-
-              <button
-
-                onClick={startCountdown}
-
-                disabled={loading}
-
-                className="
-                  mt-8
-                  w-full
-                  bg-red-600
-                  hover:bg-red-700
-                  py-3
-                  rounded-xl
-                  font-bold
-                  disabled:opacity-50
-                "
-
-              >
-
-                {loading
-                  ? "Getting Location..."
-                  : "Confirm SOS"
-                }
-
-              </button>
-
             )}
-
           </motion.div>
-
         </div>
-
       )}
-
     </>
-
   );
-
 }
 
 export default SOSCard;

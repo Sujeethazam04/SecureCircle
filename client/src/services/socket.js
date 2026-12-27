@@ -1,7 +1,20 @@
 
 import { io } from "socket.io-client";
 
-const socket = io("http://localhost:5000", {
+// ==========================================
+// SOCKET SERVER URL
+// ==========================================
+
+const SOCKET_URL = (
+  import.meta.env.VITE_SOCKET_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
+// ==========================================
+// SOCKET INSTANCE
+// ==========================================
+
+const socket = io(SOCKET_URL, {
   autoConnect: false,
   transports: ["polling", "websocket"],
   reconnection: true,
@@ -15,24 +28,27 @@ const socket = io("http://localhost:5000", {
 // ==========================================
 // CONNECT AUTHENTICATED SOCKET
 // ==========================================
+
 export const connectAuthenticatedSocket = (token) => {
   if (!token) {
-    console.error("❌ SOCKET TOKEN MISSING");
+    console.error("SOCKET TOKEN MISSING");
+    disconnectSocket();
     return;
   }
 
   const currentToken = socket.auth?.token;
 
-  // Avoid reconnecting when the same token is already connected.
+  // Avoid reconnecting with the same authenticated token.
   if (socket.connected && currentToken === token) {
     return;
   }
 
-  // Reconnect if the authenticated user/token has changed.
-  if (socket.connected && currentToken !== token) {
+  // Stop an existing connection attempt if the token changes.
+  if (currentToken && currentToken !== token) {
     socket.disconnect();
   }
 
+  // Set authentication before connecting.
   socket.auth = { token };
 
   if (!socket.connected) {
@@ -43,27 +59,39 @@ export const connectAuthenticatedSocket = (token) => {
 // ==========================================
 // DISCONNECT SOCKET
 // ==========================================
-export const disconnectSocket = () => {
-  if (socket.connected) {
-    socket.disconnect();
-  }
 
+export const disconnectSocket = () => {
+  socket.disconnect();
   socket.auth = {};
 };
 
 // ==========================================
 // SOCKET EVENTS
 // ==========================================
+
 socket.on("connect", () => {
-  console.log("🟢 AUTHENTICATED SOCKET CONNECTED:", socket.id);
+  console.log(
+    "SOCKET CONNECTED:",
+    socket.id
+  );
 });
 
 socket.on("connect_error", (error) => {
-  console.error("❌ SOCKET CONNECTION ERROR:", error.message);
+  console.error(
+    "SOCKET CONNECTION ERROR:",
+    error.message
+  );
 });
 
 socket.on("disconnect", (reason) => {
-  console.log("🔴 SOCKET DISCONNECTED:", reason);
+  console.log(
+    "SOCKET DISCONNECTED:",
+    reason
+  );
 });
+
+// ==========================================
+// EXPORT SOCKET
+// ==========================================
 
 export default socket;

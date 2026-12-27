@@ -1,174 +1,164 @@
-import { useEffect, useState } from "react";
 
+import { useEffect, useState } from "react";
 import {
   ShieldAlert,
   Activity,
   MapPin,
   Trash2,
 } from "lucide-react";
-
-import axios from "axios";
-
 import toast from "react-hot-toast";
+import api from "../../api/axios";
+
+// ==========================================
+// SOS ACTIVITY
+// ==========================================
 
 function SOSActivity() {
+  const [sosList, setSosList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState(null);
 
-  const [sosList, setSosList] =
-    useState([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [deletingId, setDeletingId] =
-    useState(null);
-
-  // ============================
+  // ==========================================
   // FETCH SOS HISTORY
-  // ============================
+  // ==========================================
 
-  const fetchSOSHistory = async () => {
-    try {
+  useEffect(() => {
+    const controller = new AbortController();
 
-      const token =
-        localStorage.getItem("token");
+    const fetchSOSHistory = async () => {
+      try {
+        const token = localStorage.getItem("token");
 
-      if (!token) {
-        setSosList([]);
-        return;
-      }
+        if (!token) {
+          setSosList([]);
+          return;
+        }
 
-      const response =
-        await axios.get(
-          "http://localhost:5000/api/sos/history",
+        const response = await api.get(
+          "/sos/history",
           {
-            headers: {
-              Authorization:
-                `Bearer ${token}`,
-            },
+            signal: controller.signal,
           }
         );
 
-      console.log(
-        "SOS HISTORY RESPONSE:",
-        response.data
-      );
+        console.log(
+          "SOS HISTORY RESPONSE:",
+          response.data
+        );
 
-      setSosList(
-        response.data.sos || []
-      );
+        setSosList(
+          Array.isArray(response.data?.sos)
+            ? response.data.sos
+            : []
+        );
 
-    } catch (error) {
+      } catch (error) {
+        if (controller.signal.aborted) return;
 
-      console.error(
-        "SOS HISTORY ERROR:",
-        error.response?.data ||
-          error.message
-      );
+        console.error(
+          "SOS HISTORY ERROR:",
+          error.response?.data || error.message
+        );
 
-      toast.error(
-        error.response?.data?.message ||
+        toast.error(
+          error.response?.data?.message ||
           "Failed to load SOS history"
-      );
+        );
 
-      setSosList([]);
+        setSosList([]);
 
-    } finally {
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
 
-      setLoading(false);
+    fetchSOSHistory();
 
-    }
-  };
+    return () => {
+      controller.abort();
+    };
+  }, []);
 
-  // ============================
+  // ==========================================
   // DELETE SOS
-  // ============================
+  // ==========================================
 
   const deleteSOS = async (id) => {
+    if (!id || deletingId !== null) return;
 
-    if (!id) {
-      return;
-    }
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this SOS history?"
+    );
 
-    const confirmed =
-      window.confirm(
-        "Are you sure you want to delete this SOS history?"
-      );
+    if (!confirmed) return;
 
-    if (!confirmed) {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      toast.error("Please login again.");
       return;
     }
 
     try {
-
       setDeletingId(id);
 
-      const token =
-        localStorage.getItem("token");
+      const response = await api.delete(
+        `/sos/${id}`
+      );
 
-      await axios.delete(
-        `http://localhost:5000/api/sos/${id}`,
-        {
-          headers: {
-            Authorization:
-              `Bearer ${token}`,
-          },
-        }
+      console.log(
+        "DELETE SOS RESPONSE:",
+        response.data
       );
 
       toast.success(
         "SOS deleted successfully"
       );
 
-      // Remove immediately from UI
-      setSosList((prev) =>
-        prev.filter(
+      // ==========================================
+      // UPDATE UI
+      // ==========================================
+
+      setSosList((previousList) =>
+        previousList.filter(
           (sos) => sos._id !== id
         )
       );
 
     } catch (error) {
-
       console.error(
         "DELETE SOS ERROR:",
-        error.response?.data ||
-          error.message
+        error.response?.data || error.message
       );
 
       toast.error(
         error.response?.data?.message ||
-          "Failed to delete SOS"
+        "Failed to delete SOS"
       );
 
     } finally {
-
       setDeletingId(null);
-
     }
   };
 
-  // ============================
-  // INITIAL LOAD
-  // ============================
-
-  useEffect(() => {
-
-    fetchSOSHistory();
-
-  }, []);
-
-  // ============================
+  // ==========================================
   // FORMAT DATE
-  // ============================
+  // ==========================================
 
   const formatDate = (date) => {
-
     if (!date) {
       return "Unknown time";
     }
 
-    return new Date(
-      date
-    ).toLocaleString(
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Unknown time";
+    }
+
+    return parsedDate.toLocaleString(
       "en-IN",
       {
         dateStyle: "medium",
@@ -177,314 +167,155 @@ function SOSActivity() {
     );
   };
 
-  // ============================
+  // ==========================================
   // LOADING
-  // ============================
+  // ==========================================
 
   if (loading) {
-
     return (
-      <div className="
-        bg-slate-900
-        border
-        border-slate-800
-        rounded-2xl
-        p-6
-      ">
-
-        <h2 className="
-          text-2xl
-          font-bold
-        ">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+        <h2 className="text-2xl font-bold">
           🚨 SOS Activity
         </h2>
 
-        <p className="
-          text-slate-400
-          mt-4
-        ">
+        <p className="mt-4 text-slate-400">
           Loading activity...
         </p>
-
       </div>
     );
   }
 
-  // ============================
-  // UI
-  // ============================
+  // ==========================================
+  // SOS ACTIVITY UI
+  // ==========================================
 
   return (
-    <div className="
-      bg-slate-900
-      border
-      border-slate-800
-      rounded-2xl
-      p-6
-    ">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
 
-      {/* HEADER */}
+      {/* ==========================================
+          HEADER
+      ========================================== */}
 
-      <div className="
-        flex
-        items-center
-        justify-between
-        mb-6
-      ">
-
+      <div className="mb-6 flex items-center justify-between">
         <div>
-
-          <h2 className="
-            text-2xl
-            font-bold
-          ">
+          <h2 className="text-2xl font-bold">
             🚨 SOS Activity
           </h2>
 
-          <p className="
-            text-slate-400
-            text-sm
-            mt-1
-          ">
+          <p className="mt-1 text-sm text-slate-400">
             Your previous SOS alerts
           </p>
-
         </div>
 
-        <div className="
-          bg-red-500/10
-          text-red-400
-          px-3
-          py-1
-          rounded-full
-          text-sm
-          font-semibold
-        ">
+        <div className="rounded-full bg-red-500/10 px-3 py-1 text-sm font-semibold text-red-400">
           {sosList.length} Alerts
         </div>
-
       </div>
 
-
-      {/* EMPTY */}
+      {/* ==========================================
+          EMPTY STATE
+      ========================================== */}
 
       {sosList.length === 0 ? (
-
-        <div className="
-          text-center
-          py-10
-        ">
-
+        <div className="py-10 text-center">
           <Activity
             size={45}
-            className="
-              mx-auto
-              text-slate-600
-            "
+            className="mx-auto text-slate-600"
           />
 
-          <p className="
-            text-slate-400
-            mt-4
-          ">
+          <p className="mt-4 text-slate-400">
             No SOS activity yet.
           </p>
-
         </div>
-
       ) : (
-
-        <div className="
-          space-y-5
-        ">
-
+        <div className="space-y-5">
           {sosList.map((sos) => (
-
             <div
               key={sos._id}
-              className="
-                flex
-                gap-4
-                items-start
-                border-b
-                border-slate-800
-                pb-5
-              "
+              className="flex items-start gap-4 border-b border-slate-800 pb-5"
             >
 
-              {/* ICON */}
+              {/* ==========================================
+                  ICON
+              ========================================== */}
 
-              <div className="
-                bg-red-600
-                p-3
-                rounded-full
-                text-white
-                shrink-0
-              ">
-
-                <ShieldAlert
-                  size={22}
-                />
-
+              <div className="shrink-0 rounded-full bg-red-600 p-3 text-white">
+                <ShieldAlert size={22} />
               </div>
 
+              {/* ==========================================
+                  CONTENT
+              ========================================== */}
 
-              {/* CONTENT */}
+              <div className="min-w-0 flex-1">
 
-              <div className="
-                flex-1
-                min-w-0
-              ">
+                {/* TITLE AND STATUS */}
 
-                {/* TITLE + STATUS */}
-
-                <div className="
-                  flex
-                  items-center
-                  justify-between
-                  gap-3
-                ">
-
-                  <h3 className="
-                    font-semibold
-                  ">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">
                     Emergency SOS Alert
                   </h3>
 
-
                   <span
                     className={`
-                      text-xs
-                      px-3
-                      py-1
-                      rounded-full
-                      font-semibold
-                      shrink-0
+                      shrink-0 rounded-full px-3 py-1 text-xs font-semibold
                       ${
-                        sos.status ===
-                        "active"
+                        sos.status === "active"
                           ? "bg-red-500/20 text-red-400"
-                          : sos.status ===
-                            "cancelled"
-                          ? "bg-yellow-500/20 text-yellow-400"
-                          : "bg-slate-700 text-slate-300"
+                          : sos.status === "cancelled"
+                            ? "bg-yellow-500/20 text-yellow-400"
+                            : "bg-slate-700 text-slate-300"
                       }
                     `}
                   >
                     {sos.status}
                   </span>
-
                 </div>
-
 
                 {/* MESSAGE */}
 
-                <p className="
-                  text-slate-400
-                  text-sm
-                  mt-2
-                ">
-
+                <p className="mt-2 text-sm text-slate-400">
                   {sos.message ||
                     "Emergency SOS was triggered"}
-
                 </p>
-
 
                 {/* LOCATION */}
 
                 {sos.location && (
-
-                  <p className="
-                    text-slate-500
-                    text-xs
-                    mt-2
-                    flex
-                    items-center
-                    gap-1
-                  ">
-
-                    <MapPin
-                      size={14}
-                    />
+                  <p className="mt-2 flex items-center gap-1 text-xs text-slate-500">
+                    <MapPin size={14} />
 
                     {sos.location.latitude}
                     {", "}
                     {sos.location.longitude}
-
                   </p>
-
                 )}
-
 
                 {/* DATE */}
 
-                <p className="
-                  text-xs
-                  text-slate-500
-                  mt-2
-                ">
-
-                  {formatDate(
-                    sos.createdAt
-                  )}
-
+                <p className="mt-2 text-xs text-slate-500">
+                  {formatDate(sos.createdAt)}
                 </p>
 
-
-                {/* DELETE */}
+                {/* DELETE BUTTON */}
 
                 <button
-                  onClick={() =>
-                    deleteSOS(
-                      sos._id
-                    )
-                  }
-                  disabled={
-                    deletingId ===
-                    sos._id
-                  }
-                  className="
-                    mt-4
-                    flex
-                    items-center
-                    gap-2
-                    bg-red-500/10
-                    hover:bg-red-500
-                    text-red-400
-                    hover:text-white
-                    px-4
-                    py-2
-                    rounded-lg
-                    text-sm
-                    font-semibold
-                    transition
-                    disabled:opacity-50
-                    disabled:cursor-not-allowed
-                  "
+                  type="button"
+                  onClick={() => deleteSOS(sos._id)}
+                  disabled={deletingId !== null}
+                  className="mt-4 flex items-center gap-2 rounded-lg bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-400 transition hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
+                  <Trash2 size={16} />
 
-                  <Trash2
-                    size={16}
-                  />
-
-                  {deletingId ===
-                  sos._id
+                  {deletingId === sos._id
                     ? "Deleting..."
                     : "Delete"}
-
                 </button>
-
               </div>
-
             </div>
-
           ))}
-
         </div>
-
       )}
-
     </div>
   );
 }

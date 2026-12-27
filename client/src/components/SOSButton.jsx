@@ -1,11 +1,22 @@
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ShieldAlert, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
-import axios from "axios";
+import api from "../api/axios";
 
-function SOSButton({ mobile = false, variant = "navbar" }) {
+// ==========================================
+// SOS BUTTON COMPONENT
+// ==========================================
+
+function SOSButton({
+  mobile = false,
+  variant = "navbar",
+}) {
   const [showModal, setShowModal] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -13,31 +24,58 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
   const timerRef = useRef(null);
   const loadingRef = useRef(false);
 
+  // ==========================================
+  // CLEAR COUNTDOWN TIMER
+  // ==========================================
+
   const clearTimer = () => {
-    if (timerRef.current) {
+    if (timerRef.current !== null) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
   };
 
+  // ==========================================
+  // COMPONENT CLEANUP
+  // ==========================================
+
   useEffect(() => {
-    return () => clearTimer();
+    return () => {
+      clearTimer();
+    };
   }, []);
+
+  // ==========================================
+  // CLOSE MODAL
+  // ==========================================
 
   const closeModal = () => {
     if (loadingRef.current) return;
+
     clearTimer();
     setCountdown(null);
     setShowModal(false);
   };
 
+  // ==========================================
+  // CANCEL SOS COUNTDOWN
+  // ==========================================
+
   const cancelCountdown = () => {
     if (loadingRef.current) return;
+
     clearTimer();
     setCountdown(null);
     setShowModal(false);
-    toast("SOS cancelled", { icon: "❌" });
+
+    toast("SOS cancelled", {
+      icon: "❌",
+    });
   };
+
+  // ==========================================
+  // SEND SOS REQUEST
+  // ==========================================
 
   const sendSOS = () => {
     const token = localStorage.getItem("token");
@@ -49,10 +87,14 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
     }
 
     if (!navigator.geolocation) {
-      toast.error("Your browser does not support location.");
+      toast.error(
+        "Your browser does not support location."
+      );
       setShowModal(false);
       return;
     }
+
+    if (loadingRef.current) return;
 
     loadingRef.current = true;
     setLoading(true);
@@ -66,30 +108,34 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
             accuracy: position.coords.accuracy,
           };
 
-          await axios.put(
-            "http://localhost:5000/api/location/update",
-            location,
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            }
+          // ==========================================
+          // UPDATE USER LOCATION
+          // ==========================================
+
+          await api.put(
+            "/location/update",
+            location
           );
 
-          const response = await axios.post(
-            "http://localhost:5000/api/sos/create",
-            {},
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            }
+          // ==========================================
+          // CREATE SOS
+          // ==========================================
+
+          const response = await api.post(
+            "/sos/create",
+            {}
           );
 
-          console.log("SOS RESPONSE:", response.data);
+          console.log(
+            "SOS RESPONSE:",
+            response.data
+          );
+
           toast.success("SOS Activated 🚨");
+
           setShowModal(false);
           setCountdown(null);
+
         } catch (error) {
           console.error(
             "SOS ERROR:",
@@ -98,13 +144,15 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
 
           toast.error(
             error.response?.data?.message ||
-              "SOS activation failed"
+            "SOS activation failed"
           );
+
         } finally {
           loadingRef.current = false;
           setLoading(false);
         }
       },
+
       (error) => {
         console.error("LOCATION ERROR:", error);
 
@@ -113,16 +161,23 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
             "Location permission denied. Please allow location access."
           );
         } else if (error.code === 2) {
-          toast.error("Unable to detect your location.");
+          toast.error(
+            "Unable to detect your location."
+          );
         } else if (error.code === 3) {
-          toast.error("Location request timed out. Try again.");
+          toast.error(
+            "Location request timed out. Try again."
+          );
         } else {
-          toast.error("Unable to get your location.");
+          toast.error(
+            "Unable to get your location."
+          );
         }
 
         loadingRef.current = false;
         setLoading(false);
       },
+
       {
         enableHighAccuracy: false,
         timeout: 30000,
@@ -131,14 +186,25 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
     );
   };
 
+  // ==========================================
+  // START COUNTDOWN
+  // ==========================================
+
   const startCountdown = () => {
-    if (loadingRef.current || timerRef.current) return;
+    if (
+      loadingRef.current ||
+      timerRef.current !== null
+    ) {
+      return;
+    }
 
     let remaining = 5;
+
     setCountdown(remaining);
 
     timerRef.current = setInterval(() => {
       remaining -= 1;
+
       setCountdown(remaining);
 
       if (remaining <= 0) {
@@ -148,6 +214,10 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
       }
     }, 1000);
   };
+
+  // ==========================================
+  // SOS TRIGGER BUTTON
+  // ==========================================
 
   const triggerButton =
     variant === "card" ? (
@@ -186,6 +256,10 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
         <span>Emergency SOS</span>
       </button>
     );
+
+  // ==========================================
+  // COMPONENT UI
+  // ==========================================
 
   return (
     <>
@@ -252,7 +326,9 @@ function SOSButton({ mobile = false, variant = "navbar" }) {
                   disabled={loading}
                   className="w-full rounded-xl bg-red-600 py-3 font-bold text-white hover:bg-red-700 disabled:opacity-50"
                 >
-                  {loading ? "Getting location..." : "Confirm SOS"}
+                  {loading
+                    ? "Getting location..."
+                    : "Confirm SOS"}
                 </button>
 
                 <button
