@@ -1,50 +1,33 @@
-import axios from "axios";
 
-const API =
-  "http://localhost:5000/api/police-alert";
+import api from "../api/axios";
 
+// =====================================================
+// API
+// =====================================================
 
-const getConfig = () => {
+const API = "/police-alert";
 
-  const token =
-    localStorage.getItem("token");
-
-  return {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  };
-
-};
-
+// =====================================================
+// GET POLICE ALERTS
+// =====================================================
 
 export const getPoliceAlerts = async () => {
+    const response = await api.get(API);
 
-  const response =
-    await axios.get(
-      API,
-      getConfig()
-    );
-
-  return response.data;
-
+    return response.data;
 };
 
+// =====================================================
+// UPDATE POLICE STATUS
+// =====================================================
 
-export const updatePoliceStatus = async (
-  id,
-  status
-) => {
-
-  const response =
-    await axios.put(
-      `${API}/${id}`,
-      {
-        status,
-      },
-      getConfig()
+export const updatePoliceStatus = async (id, status) => {
+    const response = await api.put(
+        `${API}/${id}`,
+        {
+            status
+        }
     );
 
-  return response.data;
-
+    return response.data;
 };

@@ -1,27 +1,19 @@
-import axios from "axios";
 
-const API = "http://localhost:5000/api/police";
+import api from "../api/axios";
 
 // =====================================================
-// AUTH CONFIG
+// API
 // =====================================================
 
-const getConfig = () => {
-    const token = localStorage.getItem("token");
-
-    return {
-        headers: {
-            Authorization: `Bearer ${token}`
-        }
-    };
-};
+const API = "/police";
 
 // =====================================================
 // ADMIN: GET ALL POLICE OFFICERS
 // =====================================================
 
 export const getAllPoliceOfficers = async () => {
-    const response = await axios.get(`${API}/all`, getConfig());
+    const response = await api.get(`${API}/all`);
+
     return response.data;
 };
 
@@ -30,9 +22,8 @@ export const getAllPoliceOfficers = async () => {
 // =====================================================
 
 export const getPoliceOfficerById = async (id) => {
-    const response = await axios.get(
-        `${API}/officer/${id}`,
-        getConfig()
+    const response = await api.get(
+        `${API}/officer/${id}`
     );
 
     return response.data;
@@ -43,29 +34,26 @@ export const getPoliceOfficerById = async (id) => {
 // =====================================================
 
 export const createPoliceProfile = async (data) => {
-    const response = await axios.post(
+    const response = await api.post(
         `${API}/profile`,
-        data,
-        getConfig()
+        data
     );
 
     return response.data;
 };
 
 export const getMyPoliceProfile = async () => {
-    const response = await axios.get(
-        `${API}/profile`,
-        getConfig()
+    const response = await api.get(
+        `${API}/profile`
     );
 
     return response.data;
 };
 
 export const updatePoliceProfile = async (data) => {
-    const response = await axios.put(
+    const response = await api.put(
         `${API}/profile`,
-        data,
-        getConfig()
+        data
     );
 
     return response.data;
@@ -76,29 +64,28 @@ export const updatePoliceProfile = async (data) => {
 // =====================================================
 
 export const getAssignedComplaints = async () => {
-    const response = await axios.get(
-        `${API}/complaints`,
-        getConfig()
+    const response = await api.get(
+        `${API}/complaints`
     );
 
     return response.data;
 };
 
 export const acceptComplaint = async (id) => {
-    const response = await axios.put(
+    const response = await api.put(
         `${API}/complaints/${id}/accept`,
-        {},
-        getConfig()
+        {}
     );
 
     return response.data;
 };
 
 export const updatePoliceComplaintStatus = async (id, status) => {
-    const response = await axios.put(
+    const response = await api.put(
         `${API}/complaints/${id}/status`,
-        { status },
-        getConfig()
+        {
+            status
+        }
     );
 
     return response.data;
@@ -109,33 +96,30 @@ export const updatePoliceComplaintStatus = async (id, status) => {
 // =====================================================
 
 export const startPoliceDuty = async (location) => {
-    const response = await axios.post(
+    const response = await api.post(
         `${API}/duty/start`,
         {
             latitude: location.latitude,
             longitude: location.longitude,
             accuracy: location.accuracy
-        },
-        getConfig()
+        }
     );
 
     return response.data;
 };
 
 export const stopPoliceDuty = async () => {
-    const response = await axios.post(
+    const response = await api.post(
         `${API}/duty/stop`,
-        {},
-        getConfig()
+        {}
     );
 
     return response.data;
 };
 
 export const getPoliceDutyStatus = async () => {
-    const response = await axios.get(
-        `${API}/duty/status`,
-        getConfig()
+    const response = await api.get(
+        `${API}/duty/status`
     );
 
     return response.data;
@@ -146,14 +130,13 @@ export const getPoliceDutyStatus = async () => {
 // =====================================================
 
 export const updatePoliceLiveLocation = async (location) => {
-    const response = await axios.put(
+    const response = await api.put(
         `${API}/location`,
         {
             latitude: location.latitude,
             longitude: location.longitude,
             accuracy: location.accuracy
-        },
-        getConfig()
+        }
     );
 
     return response.data;

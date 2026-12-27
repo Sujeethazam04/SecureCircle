@@ -1,157 +1,79 @@
-import axios from "axios";
 
+import api from "../api/axios";
 
 // =====================================================
 // API
 // =====================================================
 
-const API =
-    "http://localhost:5000/api/complaints";
-
-
-// =====================================================
-// AUTH CONFIG
-// =====================================================
-
-const getConfig = () => {
-
-    const token =
-        localStorage.getItem("token");
-
-    return {
-        headers: {
-            Authorization: `Bearer ${token}`
-        }
-    };
-
-};
-
+const API = "/complaints";
 
 // =====================================================
 // CREATE COMPLAINT
 // =====================================================
 
-export const createComplaint = async (
-    formData
-) => {
-
-    const response =
-        await axios.post(
-            `${API}/`,
-            formData,
-            {
-                ...getConfig(),
-                headers: {
-                    ...getConfig().headers,
-                    "Content-Type":
-                        "multipart/form-data"
-                }
-            }
-        );
+export const createComplaint = async (formData) => {
+    const response = await api.post(
+        `${API}/`,
+        formData
+    );
 
     return response.data;
-
 };
-
 
 // =====================================================
 // CREATE LAWYER CASE
 // =====================================================
 
-export const createLawyerCase = async (
-    formData
-) => {
-
-    const response =
-        await axios.post(
-            `${API}/lawyer/create`,
-            formData,
-            {
-                ...getConfig(),
-                headers: {
-                    ...getConfig().headers,
-                    "Content-Type":
-                        "multipart/form-data"
-                }
-            }
-        );
+export const createLawyerCase = async (formData) => {
+    const response = await api.post(
+        `${API}/lawyer/create`,
+        formData
+    );
 
     return response.data;
-
 };
-
 
 // =====================================================
 // GET MY COMPLAINTS
 // =====================================================
 
 export const getMyComplaints = async () => {
-
-    const response =
-        await axios.get(
-            `${API}/my`,
-            getConfig()
-        );
+    const response = await api.get(`${API}/my`);
 
     return response.data;
-
 };
-
 
 // =====================================================
 // GET POLICE COMPLAINTS
 // =====================================================
 
 export const getPoliceComplaints = async () => {
-
-    const response =
-        await axios.get(
-            `${API}/all`,
-            getConfig()
-        );
+    const response = await api.get(`${API}/all`);
 
     return response.data;
-
 };
-
 
 // =====================================================
 // GET COMPLAINT BY ID
 // =====================================================
 
-export const getComplaintById = async (
-    id
-) => {
-
-    const response =
-        await axios.get(
-            `${API}/${id}`,
-            getConfig()
-        );
+export const getComplaintById = async (id) => {
+    const response = await api.get(`${API}/${id}`);
 
     return response.data;
-
 };
-
 
 // =====================================================
 // UPDATE COMPLAINT
 // =====================================================
 
-export const updateComplaint = async (
-    id,
-    data
-) => {
-
-    const response =
-        await axios.put(
-            `${API}/${id}`,
-            data,
-            getConfig()
-        );
+export const updateComplaint = async (id, data) => {
+    const response = await api.put(
+        `${API}/${id}`,
+        data
+    );
 
     return response.data;
-
 };
 
 // =====================================================
@@ -159,258 +81,159 @@ export const updateComplaint = async (
 // =====================================================
 
 export const acceptPoliceComplaint = async (id) => {
-    const response = await axios.put(
-        `http://localhost:5000/api/police/complaints/${id}/accept`,
-        {},
-        getConfig()
+    const response = await api.put(
+        `/police/complaints/${id}/accept`,
+        {}
     );
 
     return response.data;
 };
-// =====================================================
-// UPDATE COMPLAINT STATUS
-// =====================================================
 
 // =====================================================
 // UPDATE POLICE COMPLAINT STATUS
 // =====================================================
 
-export const updateComplaintStatus = async (
-    id,
-    status
-) => {
-
-    const response =
-        await axios.put(
-            `http://localhost:5000/api/police/complaints/${id}/status`,
-            {
-                status
-            },
-            getConfig()
-        );
+export const updateComplaintStatus = async (id, status) => {
+    const response = await api.put(
+        `/police/complaints/${id}/status`,
+        {
+            status
+        }
+    );
 
     return response.data;
-
 };
 
 // =====================================================
 // ASSIGN POLICE
 // =====================================================
 
-export const assignPolice = async (
-    id,
-    policeId
-) => {
-
-    const response =
-        await axios.put(
-            `${API}/assign/${id}`,
-            {
-                policeId
-            },
-            getConfig()
-        );
+export const assignPolice = async (id, policeId) => {
+    const response = await api.put(
+        `${API}/assign/${id}`,
+        {
+            policeId
+        }
+    );
 
     return response.data;
-
 };
-
 
 // =====================================================
 // ASSIGN LAWYER
 // =====================================================
 
-export const assignLawyer = async (
-    id,
-    lawyerId
-) => {
-
-    const response =
-        await axios.put(
-            `${API}/assign-lawyer/${id}`,
-            {
-                lawyerId
-            },
-            getConfig()
-        );
+export const assignLawyer = async (id, lawyerId) => {
+    const response = await api.put(
+        `${API}/assign-lawyer/${id}`,
+        {
+            lawyerId
+        }
+    );
 
     return response.data;
-
 };
-
 
 // =====================================================
 // GET LAWYER COMPLAINTS
 // =====================================================
 
-export const getLawyerComplaints =
-    async () => {
+export const getLawyerComplaints = async () => {
+    const response = await api.get(
+        `${API}/lawyer/my-cases`
+    );
 
-        const response =
-            await axios.get(
-                `${API}/lawyer/my-cases`,
-                getConfig()
-            );
-
-        return response.data;
-
-    };
-
+    return response.data;
+};
 
 // =====================================================
 // GET LAWYER COMPLAINT BY ID
 // =====================================================
 
-export const getLawyerComplaintById =
-    async (id) => {
+export const getLawyerComplaintById = async (id) => {
+    const response = await api.get(
+        `${API}/lawyer/cases/${id}`
+    );
 
-        const response =
-            await axios.get(
-                `${API}/lawyer/cases/${id}`,
-                getConfig()
-            );
-
-        return response.data;
-
-    };
-
+    return response.data;
+};
 
 // =====================================================
 // ADD LAWYER NOTE
 // =====================================================
 
-export const addLawyerNote = async (
-    id,
-    note
-) => {
-
-    const response =
-        await axios.post(
-            `${API}/lawyer/cases/${id}/note`,
-            {
-                note
-            },
-            getConfig()
-        );
+export const addLawyerNote = async (id, note) => {
+    const response = await api.post(
+        `${API}/lawyer/cases/${id}/note`,
+        {
+            note
+        }
+    );
 
     return response.data;
-
 };
-
 
 // =====================================================
 // DELETE COMPLAINT
 // =====================================================
 
-export const deleteComplaint = async (
-    id
-) => {
-
-    const response =
-        await axios.delete(
-            `${API}/${id}`,
-            getConfig()
-        );
+export const deleteComplaint = async (id) => {
+    const response = await api.delete(`${API}/${id}`);
 
     return response.data;
-
 };
-
 
 // =====================================================
 // GET COMPLAINT HISTORY
 // =====================================================
 
-export const getComplaintHistory = async (
-    id
-) => {
-
-    const response =
-        await axios.get(
-            `${API}/history/${id}`,
-            getConfig()
-        );
+export const getComplaintHistory = async (id) => {
+    const response = await api.get(
+        `${API}/history/${id}`
+    );
 
     return response.data;
-
 };
-
 
 // =====================================================
 // ADD INVESTIGATION NOTE
 // =====================================================
 
-export const addInvestigationNote = async (
-    id,
-    note
-) => {
-
-    const response =
-        await axios.post(
-            `${API}/investigation/${id}`,
-            {
-                note
-            },
-            getConfig()
-        );
+export const addInvestigationNote = async (id, note) => {
+    const response = await api.post(
+        `${API}/investigation/${id}`,
+        {
+            note
+        }
+    );
 
     return response.data;
-
 };
-
 
 // =====================================================
 // GENERATE AI CASE ANALYSIS
 // =====================================================
 
-export const generateAiCaseAnalysis =
-    async (id) => {
+export const generateAiCaseAnalysis = async (id) => {
+    const response = await api.post(
+        `/lawyer-ai/cases/${id}/analyze`,
+        {}
+    );
 
-        const token =
-            localStorage.getItem("token");
-
-        const response =
-            await axios.post(
-                `http://localhost:5000/api/lawyer-ai/cases/${id}/analyze`,
-                {},
-                {
-                    headers: {
-                        Authorization:
-                            `Bearer ${token}`
-                    }
-                }
-            );
-
-        return response.data;
-
-    };
-
+    return response.data;
+};
 
 // =====================================================
 // DOWNLOAD LEGAL REPORT PDF
 // =====================================================
 
-export const downloadLegalReportPdf =
-    async (id) => {
+export const downloadLegalReportPdf = async (id) => {
+    const response = await api.get(
+        `/lawyer-cases/${id}/report/pdf`,
+        {
+            responseType: "blob"
+        }
+    );
 
-        const token =
-            localStorage.getItem("token");
-
-
-        const response =
-            await axios.get(
-                `http://localhost:5000/api/lawyer-cases/${id}/report/pdf`,
-                {
-                    headers: {
-                        Authorization:
-                            `Bearer ${token}`
-                    },
-
-                    responseType: "blob"
-                }
-            );
-
-
-        return response;
-
-    };
+    return response;
+};

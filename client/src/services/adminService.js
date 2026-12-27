@@ -1,25 +1,11 @@
 
-import axios from "axios";
+import api from "../api/axios";
 
 // =====================================================
 // API
 // =====================================================
 
-const API = "http://localhost:5000/api/admin";
-
-// =====================================================
-// AUTH CONFIG
-// =====================================================
-
-const getConfig = () => {
-    const token = localStorage.getItem("token");
-
-    return {
-        headers: {
-            Authorization: `Bearer ${token}`
-        }
-    };
-};
+const API = "/admin";
 
 // =====================================================
 // GET APPROVED LAWYERS
@@ -27,10 +13,7 @@ const getConfig = () => {
 // =====================================================
 
 export const getAllLawyers = async () => {
-    const response = await axios.get(
-        `${API}/lawyers`,
-        getConfig()
-    );
+    const response = await api.get(`${API}/lawyers`);
 
     return response.data;
 };
@@ -41,9 +24,8 @@ export const getAllLawyers = async () => {
 // =====================================================
 
 export const getAllRegisteredLawyers = async () => {
-    const response = await axios.get(
-        `${API}/lawyers/registered`,
-        getConfig()
+    const response = await api.get(
+        `${API}/lawyers/registered`
     );
 
     return response.data;
